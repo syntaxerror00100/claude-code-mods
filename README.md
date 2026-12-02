@@ -1,4 +1,13 @@
-# claude-code-statusline
+# claude-code-mods
+
+My [Claude Code](https://code.claude.com/docs) customizations:
+
+| What | Where | Install |
+|---|---|---|
+| A two-line status line, set up for Windows with Git Bash | this README, `statusline.sh` | [Install](#install) |
+| `agent-list-model`, a plugin that shows each sub-agent's model and effort in the agent list under the prompt | [`plugins/agent-list-model`](plugins/agent-list-model/README.md) | [Plugins](#plugins) |
+
+## Status line
 
 A two-line status line for [Claude Code](https://code.claude.com/docs/en/statusline), set up for Windows with Git Bash.
 
@@ -37,8 +46,8 @@ The 7d window here has the pace marker `▲`. 64% of the limit is used, but only
 ## Install
 
 ```powershell
-git clone https://github.com/syntaxerror00100/claude-code-statusline.git
-cd claude-code-statusline
+git clone https://github.com/syntaxerror00100/claude-code-mods.git
+cd claude-code-mods
 powershell -ExecutionPolicy Bypass -File .\install.ps1
 ```
 
@@ -123,6 +132,33 @@ Remove the `statusLine` block from `%USERPROFILE%\.claude\settings.json`, or res
 - **Folder colour:** the folder name uses a lighter blue that's easier to read on dark backgrounds.
 - **Installer:** a Windows installer that merges into `settings.json` without rewriting your other settings.
 
+## Plugins
+
+This repo is also a Claude Code plugin marketplace, `claude-code-mods`. Plugins install straight from GitHub, so they need no clone.
+
+### agent-list-model
+
+Adds each sub-agent's model and effort to its row in the terminal's agent list, under the prompt, in the status line's colors:
+
+```
+◯ tester    Run the unit tests      14s · ↓ 110.6k tokens · Sonnet 5.5 ·high
+◯ reviewer  Review the API changes  14s · ↓ 107.9k tokens · Haiku 5.5 ·low
+```
+
+At the prompt of a Claude Code terminal session:
+
+```
+/plugin install agent-list-model --marketplace syntaxerror00100/claude-code-mods
+```
+
+Answer `y` to add the marketplace, then pick the user scope. Or from a shell:
+
+```
+claude plugin install agent-list-model --marketplace syntaxerror00100/claude-code-mods --scope user
+```
+
+Sessions that were already open pick it up after `/reload-plugins`. To get a later change: `claude plugin marketplace update claude-code-mods`, then `/reload-plugins`. More in its [README](plugins/agent-list-model/README.md).
+
 ## License
 
-MIT. See [LICENSE](LICENSE). The original work is © KC Chien.
+MIT. See [LICENSE](LICENSE). The status line's original work is © KC Chien.

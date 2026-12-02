@@ -1,0 +1,12 @@
+{
+  "name": "claude-code-mods",
+  "owner": { "name": "syntaxerror00100" },
+  "description": "syntaxerror00100's Claude Code plugins",
+  "plugins": [
+    {
+      "name": "agent-list-model",
+      "source": "./plugins/agent-list-model",
+      "description": "Shows each sub-agent's model and effort in the terminal's agent list under the prompt, in the status line's colors"
+    }
+  ]
+}
