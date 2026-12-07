@@ -127,6 +127,8 @@ parsed=$(echo "$input" | jq -r '
   (.effort.level // ""),
   (.rate_limits.five_hour.resets_at // 0 | tostring),
   (.rate_limits.seven_day.resets_at // 0 | tostring),
+  (.workspace.project_dir // .workspace.current_dir // ""),
+  (.model.id // ""),
   "END"
 ' 2>/dev/null | tr -d '\r') || fallback_prompt "─ │ parse error"
 
@@ -148,6 +150,8 @@ parsed=$(echo "$input" | jq -r '
   IFS= read -r effort_level
   IFS= read -r reset5h
   IFS= read -r reset7d
+  IFS= read -r project_dir
+  IFS= read -r model_id
   IFS= read -r _sentinel
 } <<< "$parsed"
 
@@ -230,14 +234,58 @@ else pct_color="$GREEN"; fi
 ctx_warn=""
 if (( pct_int >= 90 )); then ctx_warn="${RED}${S_WARN}${RST}"; fi
 
-# Context window size (only when the model's display_name doesn't already include it)
+# Context window size. context_window_size is the model's full window (1M),
+# but Claude Code measures used_percentage against the auto-compact window
+# (400k by default, changed with /autocompact). Use that window, from:
+#   1. CLAUDE_CODE_AUTO_COMPACT_WINDOW
+#   2. autoCompactWindow in project local, project, then user settings
+#   3. worked out from Claude Code's own numbers (tokens / percent), which
+#      follows the built-in default; cached per model for the low-% start of
+#      a session, where the estimate is too rough
 ctx_size_int=${ctx_size:-0}
-ctx_label=""
-if [[ "$model" != *context* && "$model" != *Context* ]]; then
-  if (( ctx_size_int >= 1000000 )); then ctx_label=" ${GRAY}1M${RST}"
-  elif (( ctx_size_int >= 200000 )); then ctx_label=" ${GRAY}200k${RST}"
+used_tokens_int=${used_tokens:-0}
+
+win=""
+if [[ "${CLAUDE_CODE_AUTO_COMPACT_WINDOW:-}" =~ ^[0-9]+$ ]]; then
+  win=$CLAUDE_CODE_AUTO_COMPACT_WINDOW
+fi
+
+if [[ -z "$win" ]]; then
+  settings_files=()
+  proj="${project_dir//\\//}"
+  if [[ -n "$proj" ]]; then
+    settings_files+=("$proj/.claude/settings.local.json" "$proj/.claude/settings.json")
+  fi
+  settings_files+=("$HOME/.claude/settings.json")
+  existing=()
+  for f in "${settings_files[@]}"; do [[ -f "$f" ]] && existing+=("$f"); done
+  if (( ${#existing[@]} > 0 )); then
+    v=$(jq -rn '[inputs | .autoCompactWindow? | numbers] | first // empty' "${existing[@]}" 2>/dev/null | tr -d '\r') || v=""
+    v=${v%.*}
+    if [[ "$v" =~ ^[0-9]+$ ]]; then win=$v; fi
   fi
 fi
+
+if [[ -z "$win" ]]; then
+  win_cache="${XDG_CACHE_HOME:-$HOME/.cache}/claude-statusline/ctx-window-${model_id//[^A-Za-z0-9._-]/_}"
+  if (( pct_int >= 10 && used_tokens_int > 0 )); then
+    # nearest 50k: at 10%+ the estimate is within about 5%
+    est=$(( used_tokens_int * 100 / pct_int ))
+    win=$(( (est + 25000) / 50000 * 50000 ))
+    if [[ -n "$model_id" ]]; then
+      [[ -d "${win_cache%/*}" ]] || mkdir -p "${win_cache%/*}" 2>/dev/null || true
+      printf '%s\n' "$win" 2>/dev/null > "$win_cache" || true
+    fi
+  elif [[ -n "$model_id" && -f "$win_cache" ]]; then
+    IFS= read -r win < "$win_cache" || true
+    [[ "$win" =~ ^[0-9]+$ ]] || win=""
+  fi
+fi
+
+if [[ -n "$win" ]] && (( win > 0 )); then
+  if (( ctx_size_int == 0 || win < ctx_size_int )); then ctx_size_int=$win; fi
+fi
+
 
 # Tokens used (same basis as used_percentage: input + cache reads/writes, no output)
 fmt_tokens() {
@@ -263,7 +311,11 @@ fmt_tokens() {
   fi
 }
 
-used_tokens_int=${used_tokens:-0}
+ctx_label=""
+if [[ "$model" != *context* && "$model" != *Context* ]] && (( ctx_size_int > 0 )); then
+  ctx_label=" ${GRAY}$(fmt_tokens "$ctx_size_int")${RST}"
+fi
+
 tok_label=""
 if (( used_tokens_int > 0 )); then
   if (( ctx_size_int > 0 )); then

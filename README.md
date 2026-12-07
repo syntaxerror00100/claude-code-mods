@@ -23,9 +23,15 @@ Based on [kcchien/claude-code-statusline](https://github.com/kcchien/claude-code
 |---|---|---|
 | Model + effort | `◆ Opus 5.5 ·high` | Effort colour: low grey, medium green, high yellow, xhigh magenta, max red. Hidden when the model has no effort setting. |
 | Context bar | `█░░░░░░░░░ 12%` | Green → yellow → red gradient. The percentage turns yellow at 70%, and red with `⚠` at 90%. |
-| Tokens used / window | `120k/1M` | The same count and colour as the percentage |
+| Tokens used / window | `120k/1M` | The same count and colour as the percentage. The window is the auto-compact window, see below. |
 | Elapsed time | `14m32s` | Hidden at 0. Hours and minutes after the first hour (`1h35m`). |
 | Rate limits + time to reset | `5h:23% (2h13m) 7d:41% (3d4h)` | Turns red at 80%. `▲` (yellow) is the pace marker, see below. Shown only when you log in with a claude.ai Pro/Max account. |
+
+**Context window size.** Claude Code sends the model's full window (1M) as `context_window_size`, but measures the percentage against the auto-compact window (400k by default, changed with `/autocompact`). The script shows that smaller window, so the token count and the percentage agree. It takes the size from the first of these that is set:
+
+1. the `CLAUDE_CODE_AUTO_COMPACT_WINDOW` environment variable
+2. `autoCompactWindow` in the project's `.claude/settings.local.json`, the project's `.claude/settings.json`, then `~/.claude/settings.json`
+3. Claude Code's own numbers: tokens ÷ percentage, rounded to the nearest 50k. This follows the built-in default when you haven't set one. Below 10% the estimate is too rough, so the script uses the last size it found for that model (cached in `~/.cache/claude-statusline`). On a model it hasn't seen yet, it shows the full window until the session reaches 10%.
 
 **Line 2:** git branch (with `*` when there are uncommitted changes, new files included), lines added/removed this session, current folder, and a worktree/agent tag when one is active.
 
@@ -128,7 +134,7 @@ Remove the `statusLine` block from `%USERPROFILE%\.claude\settings.json`, or res
 - **No session cost:** removed the `$` segment. For Pro/Max it is an API-equivalent price, not what you pay.
 - **Git status:** one cache file per folder, in `~/.cache/claude-statusline` instead of a shared `/tmp`, so windows open in different repos no longer show each other's branch. New (untracked) files now count as changes for the `*`.
 - **Effort level:** shows the reasoning effort next to the model name.
-- **Token count:** shows tokens used out of the window size (`120k/1M`).
+- **Token count:** shows tokens used out of the window size (`120k/1M`). The size is the auto-compact window that the percentage is measured against, not the model's full window.
 - **Folder colour:** the folder name uses a lighter blue that's easier to read on dark backgrounds.
 - **Installer:** a Windows installer that merges into `settings.json` without rewriting your other settings.
 
