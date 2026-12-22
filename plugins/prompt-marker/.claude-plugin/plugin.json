@@ -1,0 +1,7 @@
+{
+  "name": "prompt-marker",
+  "version": "0.1.0",
+  "description": "Makes your prompts easy to tell from the AI's replies in the terminal: a green ❯ and green text on your prompts, 🤖 on the replies",
+  "author": { "name": "syntaxerror00100" },
+  "license": "MIT"
+}

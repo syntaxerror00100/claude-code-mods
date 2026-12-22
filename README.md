@@ -6,6 +6,7 @@ My [Claude Code](https://code.claude.com/docs) customizations:
 |---|---|---|
 | A two-line status line, set up for Windows with Git Bash | this README, `statusline.sh` | [Install](#install) |
 | `agent-list-model`, a plugin that shows each sub-agent's model and effort in the agent list under the prompt | [`plugins/agent-list-model`](plugins/agent-list-model/README.md) | [Plugins](#plugins) |
+| `prompt-marker`, a plugin that makes your prompts easy to tell from the AI's replies | [`plugins/prompt-marker`](plugins/prompt-marker/README.md) | [Plugins](#plugins) |
 
 ## Status line
 
@@ -164,6 +165,22 @@ claude plugin install agent-list-model --marketplace syntaxerror00100/claude-cod
 ```
 
 Sessions that were already open pick it up after `/reload-plugins`. To get a later change: `claude plugin marketplace update claude-code-mods`, then `/reload-plugins`. More in its [README](plugins/agent-list-model/README.md).
+
+### prompt-marker
+
+Makes your prompts easy to spot when you scroll: a green `❯` and green text on your prompts, 🤖 on the AI's replies:
+
+```
+❯ how do I undo the last commit?
+
+● 🤖 Run git reset --soft HEAD~1. It keeps your changes staged.
+```
+
+```
+claude plugin install prompt-marker --marketplace syntaxerror00100/claude-code-mods --scope user
+```
+
+Its [README](plugins/prompt-marker/README.md) also has an optional theme with a brighter band behind your prompts.
 
 ## License
 
